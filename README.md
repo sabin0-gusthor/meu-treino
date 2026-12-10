@@ -3,6 +3,7 @@
 App instalável no celular (PWA) com:
 
 - tela de login no estilo dos apps atuais: **Continuar com Google**, entrar com e-mail, criar conta e recuperar senha;
+- **cadastro inicial** para quem cria conta: 10 perguntas (objetivo, experiência, dias e tempo, local, corrida, prioridades, exercícios que não curte, dores, PAR-Q e idade) que montam a semana de musculação e corrida daquela conta;
 - ficha de treino com animação dos exercícios, troca por exercícios do mesmo músculo, gerador de treino e cronômetro de descanso;
 - registro de carga e repetições por série, com sugestão automática de progressão;
 - painel **Evolução** (volume semanal, gráfico por exercício, séries por músculo, consistência e recordes) e histórico completo;
@@ -76,10 +77,12 @@ Para testar no computador antes de publicar: `npx serve public` e abra o endere�
 
 | Caminho no Firestore | O que guarda |
 | --- | --- |
-| `users/{uid}` | trocas de exercício, treinos gerados e início do plano de corrida |
+| `users/{uid}` | plano gerado pelo cadastro (`plan`, com as respostas em `plan.ans`), plano anterior para desfazer (`prev`), trocas de exercício, treinos gerados e início do plano de corrida |
 | `users/{uid}/sessions/{AAAA-MM-DD-dia}` | um treino registrado: exercícios, carga, repetições, séries concluídas e corrida |
 
 `{uid}` é o identificador da sua conta. As regras em `firestore.rules` bloqueiam qualquer acesso aos dados de outra conta.
+
+**Cadastro e plano de cada conta.** Conta nova (sem documento em `users/{uid}`) passa pelo cadastro antes de abrir o app; o documento só é criado quando a pessoa termina. Conta que já existia sem `plan` continua no plano original de `data.js`. No Perfil, **Refazer avaliação** gera um plano novo (o histórico continua) e **Voltar ao plano anterior** desfaz a última troca. Para compartilhar, basta mandar o endereço do app: qualquer pessoa pode criar conta.
 
 ## Estrutura do projeto
 
@@ -90,7 +93,10 @@ firestore.rules          regras de segurança do banco
 public/index.html        telas (login, treino, evolução, perfil)
 public/css/app.css       visual
 public/js/app.js         lógica do app, progressão, painel e login
-public/js/data.js        plano de treino, exercícios equivalentes e plano de corrida
+public/js/data.js        plano original, lista de exercícios por músculo e plano de corrida
+public/js/plano.js       monta o plano a partir das respostas do cadastro
+public/js/cadastro.js    telas do cadastro (perguntas e resumo do plano)
+public/js/run.js         ritmos de corrida e roteiro da corrida guiada
 public/js/fb.js          inicialização do Firebase
 public/js/firebase-config.js   sua configuração (passo 5)
 public/sw.js             funcionamento offline

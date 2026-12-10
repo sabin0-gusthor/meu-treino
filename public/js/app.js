@@ -1,10 +1,12 @@
-/* Meu Treino — app (PWA) com Firebase */
-import {EX,EQ,POOL,GRP,RUN,RUNT} from "./data.js";
+/* Sola — app (PWA) com Firebase */
+import {EX,EQ,POOL,GRP,RUN as RUN0,RUNT as RUNT0} from "./data.js";
 import * as F from "./fb.js";
 import * as R from "./run.js";
+import * as PL from "./plano.js";
+import {startCadastro} from "./cadastro.js";
 
-const DAYS=[["seg","Seg","Superiores A","Peito, costas, ombro e braços · o dia mais pesado",0],["ter","Ter","Inferiores A","Foco em quadríceps",-1],["qua","Qua","Push","Peito, ombro e tríceps",1],["qui","Qui","Pull","Costas, bíceps e antebraço",-1],["sex","Sex","Inferiores B","Foco em posterior de coxa",-1],["sab","Sáb","Longão","Só corrida hoje",2],["dom","Dom","Descanso","Recuperação total",-1]];
-const WD=["seg","ter","qua","qui","sex"],WN={seg:"Segunda",ter:"Terça",qua:"Quarta",qui:"Quinta",sex:"Sexta",sab:"Sábado",dom:"Domingo",extra:"Extra"};
+const DAYS0=[["seg","Seg","Superiores A","Peito, costas, ombro e braços · o dia mais pesado",0],["ter","Ter","Inferiores A","Foco em quadríceps",-1],["qua","Qua","Push","Peito, ombro e tríceps",1],["qui","Qui","Pull","Costas, bíceps e antebraço",-1],["sex","Sex","Inferiores B","Foco em posterior de coxa",-1],["sab","Sáb","Longão","Só corrida hoje",2],["dom","Dom","Descanso","Recuperação total",-1]];
+const WD0=["seg","ter","qua","qui","sex"],WN={seg:"Segunda",ter:"Terça",qua:"Quarta",qui:"Quinta",sex:"Sexta",sab:"Sábado",dom:"Domingo",extra:"Extra"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -17,10 +19,13 @@ const dm=s=>{const d=pd(s);return String(d.getDate()).padStart(2,"0")+"/"+String
 const WDS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 
 /* dados do usuário: Firestore (users/{uid} e users/{uid}/sessions/{dia}) */
-let ST={swap:{},custom:{},start:WK,load:{},k5:null},SES={},UID=null;
+/* plano em uso: o original (fixo em data.js) ou o gerado pelo cadastro, salvo em users/{uid}.plan */
+let DAYS=DAYS0,WD=WD0,RUN=RUN0,RUNT=RUNT0;
+const ST0=()=>({swap:{},custom:{},start:WK,load:{},k5:null,plan:null,prev:null});
+let ST=ST0(),SES={},UID=null;
 const STATUS={ok:"Sincronizado com a sua conta ✓",saving:"Salvando…",off:"Sem internet: fica salvo no aparelho e sincroniza quando a conexão voltar.",err:"Não consegui salvar agora. Tento de novo na próxima alteração."};
 function setStatus(s){const el=$("status");if(el)el.textContent=STATUS[s]||""}
-const stateBody=()=>({swap:ST.swap,custom:ST.custom,start:ST.start,load:ST.load,k5:ST.k5??null,v:2});
+const stateBody=()=>({swap:ST.swap,custom:ST.custom,start:ST.start,load:ST.load,k5:ST.k5??null,plan:ST.plan||null,prev:ST.prev||null,v:3});
 const WT={};
 function write(key,ref,body){if(WT[key])clearTimeout(WT[key].t);setStatus(navigator.onLine?"saving":"off");
   const run=async()=>{delete WT[key];try{if(body===null)await F.deleteDoc(ref);else await F.setDoc(ref,body);if(navigator.onLine)setStatus("ok")}catch(e){console.warn(e);setStatus("err")}};
@@ -34,7 +39,18 @@ window.addEventListener("online",()=>setStatus("ok"));
 window.addEventListener("offline",()=>setStatus("off"));
 
 /* dados do plano */
-const BASE={};for(const d in EX)BASE[d]=EX[d].map((e,i)=>({n:e[0],id:e[1],s:e[2],r:e[3],d:e[4],ds:e[5],c:e[6],t:e[7],ab:!!e[8],g:GRP[d][i]}));
+const BASE0={};for(const d in EX)BASE0[d]=EX[d].map((e,i)=>({n:e[0],id:e[1],s:e[2],r:e[3],d:e[4],ds:e[5],c:e[6],t:e[7],ab:!!e[8],g:GRP[d][i]}));
+let BASE=BASE0;
+function applyPlan(){
+  const p=ST.plan;
+  if(!p||!p.days){DAYS=DAYS0;WD=WD0;RUN=RUN0;RUNT=RUNT0;BASE=BASE0;return}
+  const n=Math.round((monday()-pd(ST.start||WK))/864e5/7)+1,cyc=Math.floor((Math.max(1,n)-1)/8);
+  const tb=p.run?PL.runTables(p.run.lv,cyc):{w:RUN0,t:RUNT0};RUN=tb.w;RUNT=tb.t;
+  BASE={};DAYS=PL.KEYS7.map(k=>{const d=p.days[k]||{},it=(d.it||[]).map(x=>Object.assign({},x)),r=p.run&&d.r>=0&&d.r<3?d.r:-1;BASE[k]=it;
+    return [k,PL.SHORT[k],it.length?d.t:(r>=0?RUNT[r][0]:"Descanso"),it.length?d.s:(r>=0?"Só corrida hoje":"Recuperação total"),r]});
+  WD=PL.KEYS7.filter(k=>BASE[k].length);
+}
+const eqOK=()=>{const a=ST.plan&&ST.plan.ans;return a&&PL.EQS[a.local]||null};
 const EQOF={};for(const g in POOL)POOL[g][1].forEach(x=>{EQOF[x[1]]=x[2]});
 const items=d=>ST.custom[d]?ST.custom[d].items:(BASE[d]||[]);
 const altOf=(d,i)=>{const id=ST.swap[d+"-"+i],it=items(d)[i];if(!id||!it)return null;const g=POOL[it.g];return g?g[1].find(x=>x[1]==id)||null:null};
@@ -58,6 +74,7 @@ const runIdx=dk=>(DAYS.find(x=>x[0]==dk)||[])[4];
 const runPlanOf=dk=>RUN[runWeek()-1][runIdx(dk)];
 function paceLine(dk){const p=runPlanOf(dk),P=R.paces(ST.k5);
   if(/teste/i.test(p))return `<p class="pace">Vá no seu melhor ritmo. O tempo vira o seu novo 5 km.</p>`;
+  if(/caminhada/.test(p))return `<p class="pace"><span>Correndo <b>${P?R.easyTxt(P):"ritmo de conversa"}</b></span><span>Caminhada <b>rápida</b></span></p>`;
   if(!P)return `<p class="pace off">Informe seu tempo de 5 km para ver o ritmo-alvo.</p><button class="lnk pk" data-prof="1">Informar tempo de 5 km</button>`;
   if(/forte/.test(p))return `<p class="pace"><span>Forte <b>${R.paceTxt(P.I)}</b></span><span>Trote <b>${R.paceTxt(P.J)}</b></span></p>`;
   return `<p class="pace"><span>Ritmo-alvo <b>${R.easyTxt(P)}</b></span></p>`}
@@ -176,7 +193,7 @@ function renderHist(){
   const list=all.length?Object.keys(wk).sort().reverse().map(k=>`<h3 class="wh">Semana de ${dm(k)}</h3>`+wk[k].map(s=>{
     const exs=(s.ex||[]).filter(e=>okSets(e).length),d=pd(s.date);
     return `<details class="hs"><summary><span><b>${WDS[d.getDay()]}, ${dm(s.date)} · ${esc(s.title||WN[s.day]||"")}</b><small>${exs.length} ${exs.length==1?"exercício":"exercícios"} · ${Math.round(vol(s)).toLocaleString("pt-BR")} kg${s.run&&s.run.ok?" · corrida feita":""}</small></span></summary>${exs.map(e=>`<p class="hl"><b>${esc(e.n)}</b><span>${okSets(e).map(x=>(num(x.kg)!=null?fmt(x.kg)+" × ":"")+esc(x.reps??"")).join(" · ")}</span></p>`).join("")}${s.run&&(s.run.ok||s.run.tempo)?`<p class="hl"><b>Corrida</b><span>${esc(s.run.plano||"")}${runSum(s.run)?" · "+esc(runSum(s.run)):""}</span></p>`:""}<button class="ghost del" data-id="${esc(s.date+"-"+s.day)}">Apagar registro</button></details>`}).join("")).join(""):`<p class="empty">Nenhum treino registrado ainda. Conclua uma série com ✓ e ela aparece aqui.</p>`;
-  $("list").innerHTML=`<div class="evo">${kpis}<div class="cards">${exCard}${vbars}${runC}${mus}${heat}${rec}</div><h2 class="hh">Histórico</h2>${list}</div>`;
+  $("list").innerHTML=`<div class="evo">${kpis}<div class="cards">${exCard}${vbars}${runPlanCount()||runs.length?runC:""}${mus}${heat}${rec}</div><h2 class="hh">Histórico</h2>${list}</div>`;
   if(ex)drawLine(ex.pts);
 }
 let evoEx="",lro=null;
@@ -246,7 +263,7 @@ $("list").onclick=e=>{
   const dl=e.target.closest(".del");if(dl){if(dl.dataset.c!="1"){dl.dataset.c="1";dl.textContent="Toque de novo para apagar";return}delete SES[dl.dataset.id];saveSes(dl.dataset.id);render()}};
 $("hero").onclick=e=>{if(!e.target.closest("#cdel"))return;delete ST.custom[day];Object.keys(ST.swap).forEach(k=>{if(k.startsWith(day+"-"))delete ST.swap[k]});saveState();if(day=="extra")day=todayKey;render()};
 $("reset").onclick=()=>{if(VIEWS.includes(day))return;delete SES[sid(day)];saveSes(sid(day));render()};
-$("rrun").onclick=()=>{ST.start=WK;saveState();render()};
+$("rrun").onclick=()=>{ST.start=WK;applyPlan();saveState();render()};
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(validView(h)){day=h;render()}});
 
 /* folhas */
@@ -262,7 +279,8 @@ function openSwap(i){
   const opt=(x,tag,val)=>`<button class="opt${val==cur?" cur":""}" data-v="${val}"><img src="img/${x[1]}-0.jpg" alt="" loading="lazy"><span><b>${esc(x[0])}</b><small>${EQ[x[2]]||""}${x[3]?" · "+x[3]:""}</small>${tag?` <em>${tag}</em>`:""}${val==cur?" <em>· atual</em>":""}</span></button>`;
   $("shp").textContent="Mesmo músculo: "+g[0]+" · "+e.s+" × "+e.r+". A troca fica salva até você voltar ao do plano.";
   $("sht").textContent="Trocar "+eff(day,i).n;
-  $("opts").innerHTML=opt([e.n,e.id,og?og[2]:""],"Do plano",e.id)+g[1].filter(x=>x[1]!=e.id).map(x=>opt(x,"",x[1])).join("");
+  const eq=eqOK();
+  $("opts").innerHTML=opt([e.n,e.id,og?og[2]:""],"Do plano",e.id)+g[1].filter(x=>x[1]!=e.id&&(!eq||eq.includes(x[2])||x[1]==cur)).map(x=>opt(x,"",x[1])).join("");
   openSheet("sheet");
 }
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const k=day+"-"+swI,v=b.dataset.v;if(v==items(day)[swI].id)delete ST.swap[k];else ST.swap[k]=v;saveState();
@@ -270,7 +288,7 @@ $("opts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const k=day+
   closeSheets();render()};
 
 /* gerador */
-const GORDER=["peito","remada","puxada","press","lateral","rear","biceps","triceps","antebraco","quad","post","adutor","pant","abd"];
+const GORDER=["peito","remada","puxada","press","lateral","rear","biceps","triceps","antebraco","quad","post","gluteo","adutor","pant","abd"];
 const BIG={peito:1,remada:1,puxada:1,press:1,quad:1,post:1};
 const RX={h:[[3,"8–12","90 s",90],[3,"10–15","60 s",60]],f:[[4,"5–6","3 min",180],[3,"8–10","90 s",90]],r:[[3,"15–20","60 s",60],[3,"15–20","45 s",45]]};
 $("gmus").innerHTML=GORDER.map(g=>`<button class="pill" data-g="${g}" aria-pressed="false">${POOL[g][0]}</button>`).join("");
@@ -285,7 +303,7 @@ function generate(){
   if(!gs.length){$("gout").innerHTML='<p class="msg">Escolha pelo menos um músculo.</p>';return}
   const min=+val("gtime")||60,obj=val("gobj")||"h",budget=(min-5)*60;
   const order=gs.filter(g=>g!="abd").sort((a,b)=>(BIG[b]||0)-(BIG[a]||0)).concat(gs.includes("abd")?["abd"]:[]);
-  const queues={};order.forEach(g=>{const l=POOL[g][1],top=shuffle(l.slice(0,3));queues[g]=top.slice(0,1).concat(shuffle(l.filter(x=>x!=top[0])))});
+  const eq=eqOK(),queues={};order.forEach(g=>{const l=POOL[g][1].filter(x=>!eq||eq.includes(x[2])),top=shuffle(l.slice(0,3));queues[g]=top.slice(0,1).concat(shuffle(l.filter(x=>x!=top[0])))});
   const out=[],used=new Set();let t=0,guard=0;
   while(out.length<10&&guard++<60){let added=false;
     for(const g of order){const q=queues[g];while(q.length&&used.has(q[0][1]))q.shift();if(!q.length)continue;
@@ -306,18 +324,18 @@ $("gout").onclick=e=>{
 
 /* ===== tela Hoje ===== */
 const setsOf=dk=>items(dk).reduce((a,_,i)=>a+eff(dk,i).s,0);
-const runPlanCount=DAYS.filter(d=>d[4]>=0).length;
+const runPlanCount=()=>DAYS.filter(d=>d[4]>=0).length;
 function weekInfo(){
   const m=monday(),dates=[];for(let o=0;o<7;o++){const d=new Date(m);d.setDate(m.getDate()+o);dates.push(ymd(d))}
   let sets=0,runs=0,km=0;const gymD=new Set(),runD=new Set();
   Object.values(SES).filter(s=>s&&s.date>=dates[0]&&s.date<=dates[6]).forEach(s=>{const c=(s.ex||[]).reduce((a,e)=>a+okSets(e).length,0);sets+=c;if(c)gymD.add(s.date);if(s.run&&s.run.ok){runs++;runD.add(s.date);km+=num(s.run.km)||0}});
-  return {dates,sets,km,plan:WD.reduce((a,d)=>a+setsOf(d),0),runs,days:new Set([...gymD,...runD]).size,dayPlan:DAYS.filter(d=>d[0]!="dom").length,gymD,runD};
+  return {dates,sets,km,plan:WD.reduce((a,d)=>a+setsOf(d),0),runs,days:new Set([...gymD,...runD]).size,dayPlan:DAYS.filter(d=>items(d[0]).length||d[4]>=0).length,gymD,runD};
 }
 function ringSvg(w){
   const C=r=>2*Math.PI*r,R1=52,R2=37,c1=C(R1),c2=C(R2),p=Math.min(1,w.plan?w.sets/w.plan:0);
   let g=`<circle cx="60" cy="60" r="${R1}" fill="none" style="stroke:var(--line)" stroke-width="11"/>`;
   if(p>0)g+=`<circle cx="60" cy="60" r="${R1}" fill="none" style="stroke:var(--gym)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(c1*p).toFixed(2)} ${c1.toFixed(2)}" transform="rotate(-90 60 60)"/>`;
-  const n=runPlanCount,gap=7,seg=c2/n-gap;
+  const n=runPlanCount(),gap=7,seg=n?c2/n-gap:0;
   for(let k=0;k<n;k++)g+=`<circle cx="60" cy="60" r="${R2}" fill="none" style="stroke:var(${k<w.runs?"--run":"--line"})" stroke-width="9" stroke-dasharray="${seg.toFixed(2)} ${(c2-seg).toFixed(2)}" stroke-dashoffset="${(-(k*c2/n)-gap/2).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
   return `<svg viewBox="0 0 120 120" aria-hidden="true">${g}</svg>`;
 }
@@ -329,7 +347,7 @@ function runCard(dk,main){const D=DAYS.find(x=>x[0]==dk),w=runWeek(),t=RUNT[D[4]
 function renderToday(){
   const now=new Date(),w=weekInfo(),dk=todayKey,D=DAYS.find(x=>x[0]==dk);
   const strip=`<div class="wstrip">${w.dates.map(y=>{const d=pd(y),k=KEYS[d.getDay()],g=w.gymD.has(y),r=w.runD.has(y);return `<button class="wd${y==TODAY?" td":""}${y>TODAY?" fu":""}" data-go="${k}" aria-label="${WN[k]}, ${dm(y)}${g?", musculação feita":""}${r?", corrida feita":""}"><small>${WDS[d.getDay()]}</small><b>${d.getDate()}</b><span class="mk">${g?'<i class="g"></i>':""}${r?'<i class="r"></i>':""}</span></button>`}).join("")}</div>`;
-  $("hero").innerHTML=`<p class="tdate">${DIAS[now.getDay()]}, ${now.getDate()} de ${MESES[now.getMonth()]}</p><div class="wring"><div class="ring">${ringSvg(w)}<div class="ringc"><b>${w.days}</b><span>de ${w.dayPlan} dias</span></div></div><div class="rleg"><p><i class="swt gym"></i><span><b>${w.sets} de ${w.plan}</b>séries de musculação</span></p><p><i class="swt run"></i><span><b>${w.runs} de ${runPlanCount}</b>corridas${w.km?`, ${R.kmTxt(w.km)} km`:""}</span></p></div></div>${strip}`;
+  $("hero").innerHTML=`<p class="tdate">${DIAS[now.getDay()]}, ${now.getDate()} de ${MESES[now.getMonth()]}</p><div class="wring"><div class="ring">${ringSvg(w)}<div class="ringc"><b>${w.days}</b><span>de ${w.dayPlan} dias</span></div></div><div class="rleg"><p><i class="swt gym"></i><span><b>${w.sets} de ${w.plan}</b>séries de musculação</span></p>${runPlanCount()?`<p><i class="swt run"></i><span><b>${w.runs} de ${runPlanCount()}</b>corridas${w.km?`, ${R.kmTxt(w.km)} km`:""}</span></p>`:w.runs?`<p><i class="swt run"></i><span><b>${w.runs}</b>${w.runs==1?"corrida":"corridas"}${w.km?`, ${R.kmTxt(w.km)} km`:""}</span></p>`:""}</div></div>${strip}`;
   const ex=items(dk);let main="";
   if(ex.length){const P=dayProgress(dk),mins=Math.round(ex.reduce((a,_,i)=>{const it=eff(dk,i);return a+it.s*(it.ds+45)},0)/300)*5;
     const cu=ST.custom[dk],title=titleOf(dk),sub=cu?"Treino gerado":D[3],fx=P.first>=0?eff(dk,P.first):null;
@@ -376,7 +394,7 @@ function renderFocus(){
   if(!FO)return;const dk=FO.d,steps=FO.steps,st=steps[FO.k],sum=FO.phase=="sum";
   const seg=steps.map((s,k)=>`<i class="${s.k=="run"?"r":"g"}${fStepDone(dk,s)?" ok":""}${k==FO.k&&!sum?" cur":""}"></i>`).join("");
   const head=`<div class="fhd"><button class="x" id="fclose" aria-label="Sair do modo foco">×</button><div class="fsg" style="--n:${steps.length}" aria-hidden="true">${seg}</div><span class="fct">${sum?"Fim":(FO.k+1)+" de "+steps.length}</span></div>`;
-  $("focus").classList.toggle("hot",FO.phase=="guide"&&!!G&&!G.pausedAt&&(G.phs[G.idx]||{}).k=="forte");
+  $("focus").classList.toggle("hot",FO.phase=="guide"&&!!G&&!G.pausedAt&&HOT((G.phs[G.idx]||{}).k));
   $("fbody").innerHTML=head+(sum?fSummary():FO.phase=="guide"?fGuide():FO.phase=="runend"?fRunEnd():st.k=="run"?fRun():FO.phase=="rest"?fRest():fSet());
   if(FO.phase=="guide")gPaint();
   const fc=$("fclock");if(fc)fc.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
@@ -447,7 +465,8 @@ function startGuide(){const dk=FO.d,phs=R.buildPlan(runPlanOf(dk));
   FO.phase="guide";tone(880,.15);speak(R.sayPhase(phs[0]));buzz(200);
   G.iv=setInterval(gTick,250);renderFocus();$("focus").scrollTop=0}
 function gStop(){if(G&&G.iv)clearInterval(G.iv);if(G)G.iv=null;try{speechSynthesis.cancel()}catch(e){}}
-function gAnnounce(){const ph=G.phs[G.idx];speak(R.sayPhase(ph));tone(ph.k=="forte"?988:784,.3);buzz(ph.k=="forte"?[400,120,400]:[250])}
+const HOT=k=>k=="forte"||k=="corre";
+function gAnnounce(){const ph=G.phs[G.idx];speak(R.sayPhase(ph));tone(HOT(ph.k)?988:784,.3);buzz(HOT(ph.k)?[400,120,400]:[250])}
 function gOnce(key,at,now,fn){if(G.fired[key])return;if(now>=at){G.fired[key]=1;if(now-at<2)fn()}}
 function gTick(){if(!G||G.pausedAt||!G.iv)return;const el=gEl();let ph=G.phs[G.idx],changed=false;
   while(ph&&ph.dur&&el-G.phStart>=ph.dur*1000){G.phStart+=ph.dur*1000;G.idx++;ph=G.phs[G.idx];changed=true}
@@ -471,7 +490,7 @@ function gPaint(){if(!G)return;const el=gEl()/1000,ph=G.phs[G.idx];if(!ph)return
 function gSkip(){const el=gEl();G.phStart=el;G.idx++;G.endTap=0;if(!G.phs[G.idx]){gFinish();return}gAnnounce();renderFocus()}
 function gFinish(){if(!G)return;G.total=Math.round(gEl()/1000);gStop();const v=G.voice;G.voice=true;if(v)speak("Corrida concluída. Bom trabalho!");G.voice=v;tone(784,.2);setTimeout(()=>tone(988,.35),220);buzz([200,100,200,100,400]);FO.phase="runend";renderFocus();$("focus").scrollTop=0}
 function fGuide(){const ph=G.phs[G.idx],P=R.paces(ST.k5),tot=R.totalPlanned(G.phs),nx=G.phs[G.idx+1];
-  const segs=G.phs.map((p,i)=>`<i class="${p.k=="forte"?"f":""}${i<G.idx?" ok":""}${i==G.idx?" cur":""}" style="flex:${p.dur||420} 1 0"></i>`).join("");
+  const segs=G.phs.map((p,i)=>`<i class="${HOT(p.k)?"f":""}${i<G.idx?" ok":""}${i==G.idx?" cur":""}" style="flex:${p.dur||420} 1 0"></i>`).join("");
   return `<div class="gd"><div class="gsegs" aria-hidden="true">${segs}</div><p class="gph">${R.PH[ph.k]}${ph.rep?` <span>${ph.rep} de ${ph.of}</span>`:""}</p><p class="gclk" id="gclk" role="timer" aria-live="off">0:00</p>${ph.dur?`<div class="gbar" aria-hidden="true"><i id="gfill"></i></div>`:""}<p class="gpace">${R.phasePace(ph,P)||"Ritmo de conversa"}</p><p class="gtot">Total <b id="gtot">0:00</b>${tot?` de ${R.clock(tot)}`:""}</p>${nx?`<p class="gnx">A seguir: ${R.PH[nx.k]}${nx.dur?", "+durShort(nx.dur):""}</p>`:""}${G.pausedAt?`<p class="gpaused">Pausado</p>`:""}<div class="gbtns"><button class="cta gbig" id="gpause">${G.pausedAt?"Continuar":"Pausar"}</button>${ph.dur?`<button class="ghost" id="gskip">Pular fase</button>`:`<button class="ghost" id="gdone">Terminei</button>`}<button class="ghost" id="gvoice" aria-pressed="${G.voice}">${G.voice?"Voz ligada":"Voz desligada"}</button><button class="ghost gend" id="gend">${G.endTap?"Toque de novo para encerrar":"Encerrar corrida"}</button></div></div>`}
 function fRunEnd(){const dk=FO.d,isTest=/teste/i.test(runPlanOf(dk)),s=sess(dk,false),r=s&&s.run||{},sec=G?G.total:(r.sec||0),P=R.paces(ST.k5);
   const est=P&&sec?"≈ "+R.kmTxt(sec/((P.E[0]+P.E[1])/2))+" no ritmo leve":"Ex.: 5,2";
@@ -553,7 +572,8 @@ function openProfile(){if(!USER)return;
   const all=Object.values(SES).filter(s=>s&&(s.ex||[]).some(e=>okSets(e).length));
   const wkN=all.filter(s=>ymd(monday(pd(s.date)))==WK).length;
   $("pstats").innerHTML=`<div class="kpi"><b>${all.length}</b><span>treinos registrados</span></div><div class="kpi"><b>${wkN}</b><span>nesta semana</span></div>`;
-  $("pk5").value=ST.k5?R.clock(ST.k5):"";k5txt();paintStrava();
+  $("pk5").value=ST.k5?R.clock(ST.k5):"";k5txt();paintStrava();paintPlan();
+  const rn=runPlanCount()>0;[$("pk5"),$("pk5txt"),document.querySelector('label[for="pk5"]'),$("rrun")].forEach(el=>{if(el)el.hidden=!rn&&!(el.id!="rrun"&&ST.k5)});
   $("pinstall").hidden=standalone();$("pinsttxt").hidden=true;
   openSheet("prof")}
 let k5dirty=false;
@@ -594,25 +614,57 @@ $("agoogle").onclick=async()=>{$("aerr").textContent="";GP=GP||new F.GoogleAuthP
   catch(e){if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(e&&e.code)){try{await F.signInWithRedirect(F.auth,GP)}catch(x){authErr(x,"aerr")}}else authErr(e,"aerr")}};
 
 /* ===== carregar dados da conta ===== */
+/* conta nova (sem documento) passa pelo cadastro; conta antiga sem "plan" continua no plano original */
+let ONB=null;
 async function loadUser(u){
-  UID=u.uid;const ur=F.doc(F.fs,"users",UID);
+  UID=u.uid;ONB=null;const ur=F.doc(F.fs,"users",UID);
   const [us,qs]=await Promise.all([F.getDoc(ur),F.getDocs(F.query(F.collection(F.fs,"users",UID,"sessions"),F.orderBy("date","desc"),F.limit(1000)))]);
-  if(us.exists()){const b=us.data()||{};ST={swap:b.swap||{},custom:b.custom||{},start:b.start||WK,load:b.load||{},k5:b.k5??null}}
-  else{ST={swap:{},custom:{},start:WK,load:{},k5:null};if(!us.metadata.fromCache)F.setDoc(ur,Object.assign(stateBody(),{created:Date.now(),upd:Date.now()})).catch(()=>{})}
+  if(us.exists()){const b=us.data()||{};ST={swap:b.swap||{},custom:b.custom||{},start:b.start||WK,load:b.load||{},k5:b.k5??null,plan:b.plan||null,prev:b.prev||null}}
+  else{ST=ST0();ONB=us.metadata.fromCache?"offline":"new"}
+  applyPlan();
   SES={};qs.forEach(d=>{SES[d.id]=d.data()});
   await stravaLoad();
 }
-const show=id=>{["splash","auth","setup","appv"].forEach(x=>{$(x).hidden=x!=id});$("tabbar").hidden=id!="appv"};
+const show=id=>{["splash","auth","setup","appv","onb"].forEach(x=>{$(x).hidden=x!=id});$("tabbar").hidden=id!="appv"};
+function enterApp(){
+  show("appv");setStatus(navigator.onLine?"ok":"off");render();
+  try{document.querySelector(".chip.on").scrollIntoView({inline:"center",block:"nearest"})}catch(e){}
+  if(STV&&Date.now()-(STV.last||0)>3600e3)stravaSync(true);
+}
+/* ===== cadastro: gera o plano da conta ===== */
+function openCadastro(redo){
+  if(FO)closeFocus();closeSheets();show("onb");
+  const first=USER&&(USER.displayName||"").trim().split(/\s+/)[0];
+  startCadastro({root:$("onb"),name:first||"",redo,offline:!redo&&ONB=="offline",today:TODAY,ans:redo&&ST.plan?ST.plan.ans:null,k5:ST.k5||null,
+    onRetry:async()=>{show("splash");try{await loadUser(USER)}catch(e){console.warn(e);ONB="offline"}if(ONB)openCadastro(false);else enterApp()},
+    onCancel:()=>enterApp(),
+    onDone:(plan,ans)=>finishCadastro(plan,ans,redo)});
+}
+function finishCadastro(plan,ans,redo){
+  if(redo){ST.prev={plan:ST.plan||null,swap:ST.swap,custom:ST.custom,start:ST.start,at:TODAY};ST.swap={};ST.custom=ST.custom.extra?{extra:ST.custom.extra}:{}}
+  ST.plan=plan;ST.start=WK;if(ans.k5)ST.k5=ans.k5;applyPlan();
+  if(!redo&&ONB=="new"){setStatus("saving");F.setDoc(F.doc(F.fs,"users",UID),JSON.parse(JSON.stringify(Object.assign(stateBody(),{created:Date.now(),upd:Date.now()})))).then(()=>setStatus("ok")).catch(e=>{console.warn(e);setStatus("err")})}
+  else saveState();
+  ONB=null;day="hoje";enterApp();toast(redo?"Plano novo pronto. O histórico continua aqui.":"Seu plano está pronto. Bom treino!");
+}
+let undoArm=0;
+function undoPlan(){const p=ST.prev;if(!p)return;ST.plan=p.plan||null;ST.swap=p.swap||{};ST.custom=p.custom||{};ST.start=p.start||WK;ST.prev=null;applyPlan();saveState();closeSheets();day="hoje";render();toast("Plano anterior de volta.")}
+function planLine(){const g=WD.length,r=runPlanCount();return `${g} ${g==1?"dia":"dias"} de musculação${r?` e ${r} ${r==1?"corrida":"corridas"}`:""} por semana.`}
+function paintPlan(){const p=ST.plan;undoArm=0;
+  $("pplan").innerHTML=`<h4>Seu plano</h4><p>${p?`Gerado pelo cadastro${p.made?" em "+dm(p.made):""}. `:"Plano original, feito sob medida. "}${planLine()}</p>${p&&p.alert?`<p class="ob-warn">Você marcou um item do PAR-Q no cadastro: converse com um médico antes de treinar pesado.</p>`:""}<button class="ghost wide" id="predo">Refazer avaliação</button>${ST.prev?`<button class="ghost wide" id="pundo">Voltar ao plano anterior</button>`:""}`}
+$("pplan").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id=="predo"){openCadastro(true);return}
+  if(b.id=="pundo"){if(Date.now()-undoArm<4000){undoPlan();return}undoArm=Date.now();b.textContent="Toque de novo para voltar ao plano anterior"}};
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 if(!F.configured)show("setup");
 else{
   F.getRedirectResult(F.auth).catch(e=>authErr(e,"aerr"));
   F.onAuthStateChanged(F.auth,async u=>{
-    if(!u){if(FO)closeFocus();UID=null;USER=null;STV=null;ST={swap:{},custom:{},start:WK,load:{},k5:null};SES={};show("auth");welcome();return}
+    if(!u){if(FO)closeFocus();UID=null;USER=null;STV=null;ONB=null;ST=ST0();applyPlan();SES={};show("auth");welcome();return}
     show("splash");
-    try{await loadUser(u)}catch(e){console.warn(e)}
-    setUser(u);show("appv");setStatus(navigator.onLine?"ok":"off");render();
-    try{document.querySelector(".chip.on").scrollIntoView({inline:"center",block:"nearest"})}catch(e){}
-    if(STV&&Date.now()-(STV.last||0)>3600e3)stravaSync(true);
+    try{await loadUser(u)}catch(e){console.warn(e);ONB="offline"}
+    setUser(u);
+    if(ONB){openCadastro(false);return}
+    enterApp();
   });
 }

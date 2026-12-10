@@ -1,6 +1,6 @@
 /* Service worker: abre o app sem internet e guarda as imagens dos exercícios */
-const V = "sola-v3";
-const SHELL = ["/", "/index.html", "/css/app.css", "/js/app.js", "/js/data.js", "/js/run.js", "/js/fb.js",
+const V = "sola-v4";
+const SHELL = ["/", "/index.html", "/css/app.css", "/js/app.js", "/js/data.js", "/js/run.js", "/js/plano.js", "/js/cadastro.js", "/js/fb.js",
   "/js/firebase-config.js", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {

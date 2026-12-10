@@ -36,14 +36,20 @@ export function buildPlan(plan){
   if(m){const n=+m[1],f=secOf(m[2],m[3]),r=secOf(m[4],m[5]),ph=[{k:"aq",dur:600}];
     for(let i=1;i<=n;i++){ph.push({k:"forte",dur:f,rep:i,of:n});if(i<n)ph.push({k:"trote",dur:r,rep:i,of:n})}
     ph.push({k:"des",dur:300});return ph}
+  m=p.match(/(\d+)\s*[×x]\s*(\d+)\s*min(?:\s*(\d+)\s*s)?\s*corrida\s*\/\s*(\d+)\s*min(?:\s*(\d+)\s*s)?\s*caminhada/i);
+  if(m){const n=+m[1],f=secOf(m[2],m[3]),r=secOf(m[4],m[5]),ph=[{k:"aqc",dur:300}];
+    for(let i=1;i<=n;i++){ph.push({k:"corre",dur:f,rep:i,of:n});if(i<n)ph.push({k:"caminha",dur:r,rep:i,of:n})}
+    ph.push({k:"desc",dur:300});return ph}
   if(/teste/i.test(p)){const km=+((p.match(/(\d+(?:[.,]\d+)?)\s*km/)||[0,"5"])[1].replace(",","."));return [{k:"aq",dur:600},{k:"teste",dur:null,km}]}
   m=p.match(/(\d+)\s*min/);if(m)return [{k:"leve",dur:+m[1]*60}];
   m=p.match(/(\d+(?:[.,]\d+)?)\s*km/);if(m)return [{k:"longo",dur:null,km:+m[1].replace(",",".")}];
   return [{k:"leve",dur:null}];
 }
-export const PH={aq:"Aquecimento",forte:"Forte",trote:"Trote",des:"Desaquecimento",leve:"Corrida leve",longo:"Longão leve",teste:"Teste de 5 km"};
+export const PH={aq:"Aquecimento",forte:"Forte",trote:"Trote",des:"Desaquecimento",leve:"Corrida leve",longo:"Longão leve",teste:"Teste de 5 km",aqc:"Caminhada de aquecimento",corre:"Correndo",caminha:"Caminhada",desc:"Caminhada final"};
 export function phasePace(ph,P){
   if(ph.k=="teste")return "No seu melhor ritmo";
+  if(ph.k=="aqc"||ph.k=="caminha"||ph.k=="desc")return "Caminhada rápida";
+  if(ph.k=="corre")return P?easyTxt(P):"Ritmo de conversa";
   if(!P)return "";
   if(ph.k=="forte")return paceTxt(P.I);
   if(ph.k=="trote"||ph.k=="aq"||ph.k=="des")return paceTxt(P.J)+" ou mais lento";
@@ -59,6 +65,10 @@ export function sayPhase(ph){
     case "des":return `Desaquecimento. ${d}, bem leve.`;
     case "leve":return `Corrida leve${d?", "+d:""}. Ritmo de conversa.`;
     case "longo":return `Longão leve de ${String(ph.km).replace(".",",")} quilômetros. Ritmo de conversa.`;
+    case "aqc":return `Aquecimento. ${d} de caminhada rápida.`;
+    case "corre":return `Corre! ${d}, ritmo de conversa. Bloco ${ph.rep} de ${ph.of}.`;
+    case "caminha":return `Caminha. ${d}. Recupera o fôlego.`;
+    case "desc":return `Caminhada final. ${d}, bem tranquilo.`;
     case "teste":return `Teste de ${String(ph.km).replace(".",",")} quilômetros. Vai no seu melhor ritmo e toca em terminei quando completar.`;
   }
   return "";
