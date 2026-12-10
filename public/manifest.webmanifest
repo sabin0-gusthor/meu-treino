@@ -1,7 +1,7 @@
 {
-  "name": "Meu Treino",
-  "short_name": "Meu Treino",
-  "description": "Ficha de treino, corrida e evolução.",
+  "name": "Sola",
+  "short_name": "Sola",
+  "description": "Musculação e corrida de rua, com a evolução na tela.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

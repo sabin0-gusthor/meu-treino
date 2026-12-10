@@ -1,4 +1,4 @@
-# Meu Treino — app próprio com login Google
+# Sola — app de musculação e corrida de rua (antigo Meu Treino)
 
 App instalável no celular (PWA) com:
 
@@ -105,3 +105,33 @@ public/img/              fotos dos exercícios (Free Exercise DB, domínio públ
 - **O login com Google não volta para o app no iPhone:** abra e instale o app pelo endereço `https://meu-treino-e4122.firebaseapp.com` (passo 7).
 - **"Esse tipo de login não está ativado":** volte ao passo 3 e ative Google e E-mail/senha.
 - **O celular continua com a versão antiga:** confira se trocou a versão em `sw.js` (passo 8), feche o app e abra de novo.
+
+## Conectar o Strava (funções do Firebase)
+
+As corridas gravadas no Strava entram sozinhas no Sola. A chave secreta do Strava fica num servidor (Cloud Functions), por isso o projeto precisa do plano **Blaze**.
+
+> Enquanto o projeto estiver no plano Spark, o `firebase.json` fica **sem** o bloco `functions` e sem a rota `/strava/callback`, para o `firebase deploy` funcionar. Depois de ativar o Blaze, volte os dois (a rota fica antes do `"**"`):
+>
+> ```json
+> "rewrites": [{ "source": "/strava/callback", "function": { "functionId": "stravaCallback", "region": "southamerica-east1" } }, { "source": "**", "destination": "/index.html" }]
+> "functions": [{ "source": "functions", "codebase": "default", "ignore": ["node_modules", ".git", "firebase-debug.log", "firebase-debug.*.log", "*.local"] }]
+> ```
+
+1. **Firebase › Fazer upgrade › Blaze.** Cadastre o cartão e crie o alerta de orçamento que o Firebase sugere (ex.: R$ 5).
+2. **Strava › https://www.strava.com/settings/api › Criar app.**
+   - Nome: Sola · Categoria: Training · Site: `https://meu-treino-e4122.firebaseapp.com`
+   - Domínio de retorno de autorização: `meu-treino-e4122.firebaseapp.com`
+   - Anote o **Client ID** e o **Client Secret**.
+3. Em `functions/.env`, troque `COLE_AQUI` pelo Client ID.
+4. No terminal, na pasta do projeto:
+   ```
+   cd functions
+   npm install
+   cd ..
+   firebase functions:secrets:set STRAVA_CLIENT_SECRET
+   firebase deploy
+   ```
+   (o segundo comando pede o Client Secret; cole e tecle Enter)
+5. No app: **Perfil › Conectar com o Strava**.
+
+Como funciona: `stravaStart` gera o link de autorização, o Strava volta em `/strava/callback` (rota do Hosting para a função `stravaCallback`), que guarda os tokens em `stravaTokens/{uid}` — coleção que o app não lê. `stravaSync` devolve só as corridas (Run, TrailRun, VirtualRun) e o app grava em `users/{uid}/sessions`. `stravaDisconnect` avisa o Strava e apaga os tokens.

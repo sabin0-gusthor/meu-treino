@@ -1,6 +1,6 @@
 /* Service worker: abre o app sem internet e guarda as imagens dos exercícios */
-const V = "meutreino-v1";
-const SHELL = ["/", "/index.html", "/css/app.css", "/js/app.js", "/js/data.js", "/js/fb.js",
+const V = "sola-v3";
+const SHELL = ["/", "/index.html", "/css/app.css", "/js/app.js", "/js/data.js", "/js/run.js", "/js/fb.js",
   "/js/firebase-config.js", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -16,7 +16,7 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/__/")) return;
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/__/") || u.pathname.startsWith("/strava/")) return;
   if (u.pathname.startsWith("/img/") || u.pathname.startsWith("/icons/")) {
     e.respondWith(caches.open(V).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => {
       if (n.ok) c.put(e.request, n.clone());
