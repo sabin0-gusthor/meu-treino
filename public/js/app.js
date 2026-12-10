@@ -453,8 +453,28 @@ $("focus").addEventListener("input",e=>{if(!FO)return;if(e.target.id=="fkg")FO.k
 
 /* ===== corrida guiada: fases com voz, bipes e vibração ===== */
 let G=null,VOZ=null;
-function voz(){if(VOZ)return VOZ;try{const vs=speechSynthesis.getVoices();VOZ=vs.find(v=>/pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null}catch(e){}return VOZ}
-function speak(txt){if(!G||!G.voice||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang="pt-BR";const v=voz();if(v)u.voice=v;u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* voz: a escolhida no Perfil ou a mais natural do aparelho (as vozes chegam depois do carregamento) */
+const VKEY="sola-voz-nome";
+const vozes=()=>{try{return R.rankVoices(speechSynthesis.getVoices(),navigator.onLine)}catch(e){return []}};
+function voz(){if(VOZ)return VOZ;const vs=vozes();let pref="";try{pref=localStorage.getItem(VKEY)||""}catch(e){}
+  const pv=pref&&vs.find(v=>(v.voiceURI==pref||v.name==pref)&&!(navigator.onLine===false&&v.localService===false));VOZ=pv||vs[0]||null;return VOZ}
+try{speechSynthesis.onvoiceschanged=()=>{VOZ=null;if(!$("prof").hidden)paintVoz()}}catch(e){}
+window.addEventListener("online",()=>{VOZ=null});window.addEventListener("offline",()=>{VOZ=null});
+function say(txt){try{const u=new SpeechSynthesisUtterance(txt);u.lang="pt-BR";const v=voz();if(v){u.voice=v;u.lang=v.lang}u.rate=1;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function speak(txt){if(!G||!G.voice||!txt)return;say(txt)}
+const vozNome=(v,net=true)=>v?v.name.replace(/^Microsoft\s+/i,"").replace(/\s+Online\b/i,"").replace(/\s+-\s+Portuguese \(Brazil\)/i,"").replace(/\s*\(Natural\)/i," (natural)")+(net&&v.localService===false?" · com internet":""):"";
+function vozDica(){const ua=navigator.userAgent;
+  if(/iphone|ipad|ipod/i.test(ua))return "No iPhone: Ajustes > Acessibilidade > Conteúdo Falado > Vozes > Português (Brasil) e baixe a Luciana aprimorada. Depois, escolha a voz aqui. Se ela não aparecer, o Safari não libera essa voz para o app.";
+  if(/android/i.test(ua))return "No Android: nas configurações, procure “Conversão de texto em voz”, escolha o mecanismo do Google e instale a voz Português (Brasil). Depois, escolha a voz aqui.";
+  if(/edg\//i.test(ua))return "No Edge, as vozes marcadas como natural soam bem melhores, mas precisam de internet.";
+  return "Vozes marcadas como natural, aprimorada ou Google costumam soar melhor.";}
+function paintVoz(){const el=$("pvoz");if(!el)return;let vs=[];try{vs=vozes()}catch(e){}
+  if(!("speechSynthesis" in window)){el.innerHTML=`<h4>Voz da corrida guiada</h4><p class="pinst">Este navegador não fala. A corrida guiada usa só bipes e vibração.</p>`;return}
+  let pref="";try{pref=localStorage.getItem(VKEY)||""}catch(e){}
+  const best=vs[0],opts=vs.map(v=>`<option value="${esc(v.voiceURI||v.name)}"${(v.voiceURI||v.name)==pref?" selected":""}>${esc(vozNome(v))}</option>`).join("");
+  el.innerHTML=`<h4>Voz da corrida guiada</h4>${vs.length?`<label class="fl" for="pvsel">Voz</label><select class="sel" id="pvsel"><option value="">Automática${best?": "+esc(vozNome(best,false)):""}</option>${opts}</select><button class="ghost wide" id="pvtest">Ouvir a voz</button>${vs.some(v=>v.localService===false)?`<p class="pinst">Vozes “com internet” só falam com sinal; sem sinal, o app usa a voz do aparelho.</p>`:""}`:`<p class="pinst">Nenhuma voz em português instalada neste aparelho.</p>`}<p class="pinst">${esc(vozDica())}</p>`}
+$("pvoz").addEventListener("change",e=>{if(e.target.id!="pvsel")return;try{if(e.target.value)localStorage.setItem(VKEY,e.target.value);else localStorage.removeItem(VKEY)}catch(x){}VOZ=null;say("Forte! 1 minuto. Tiro 3 de 8.")});
+$("pvoz").addEventListener("click",e=>{if(e.target.closest("#pvtest"))say("Forte! 1 minuto. Tiro 3 de 8.")});
 function tone(f,d){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const gEl=()=>G?((G.pausedAt||Date.now())-G.t0-G.pauseTot):0;
@@ -572,7 +592,7 @@ function openProfile(){if(!USER)return;
   const all=Object.values(SES).filter(s=>s&&(s.ex||[]).some(e=>okSets(e).length));
   const wkN=all.filter(s=>ymd(monday(pd(s.date)))==WK).length;
   $("pstats").innerHTML=`<div class="kpi"><b>${all.length}</b><span>treinos registrados</span></div><div class="kpi"><b>${wkN}</b><span>nesta semana</span></div>`;
-  $("pk5").value=ST.k5?R.clock(ST.k5):"";k5txt();paintStrava();paintPlan();
+  $("pk5").value=ST.k5?R.clock(ST.k5):"";k5txt();paintStrava();paintPlan();paintVoz();$("pvoz").hidden=!runPlanCount();
   const rn=runPlanCount()>0;[$("pk5"),$("pk5txt"),document.querySelector('label[for="pk5"]'),$("rrun")].forEach(el=>{if(el)el.hidden=!rn&&!(el.id!="rrun"&&ST.k5)});
   $("pinstall").hidden=standalone();$("pinsttxt").hidden=true;
   openSheet("prof")}

@@ -73,4 +73,17 @@ export function sayPhase(ph){
   }
   return "";
 }
+/* vozes do aparelho: português do Brasil primeiro e, entre elas, as naturais (neurais, aprimoradas, do Google) */
+export function voiceScore(v,online){
+  const n=(v.name||"")+" "+(v.voiceURI||""),l=String(v.lang||"").replace("_","-");
+  if(!/^pt/i.test(l))return -1;
+  let s=/^pt-BR/i.test(l)?100:20;
+  if(/natural|neural|online|premium|enhanced|aprimorad|melhorad|wavenet|studio|chirp/i.test(n))s+=40;
+  if(/google/i.test(n))s+=25;
+  if(/luciana|francisca|thalita|antonio|felipe|fernanda/i.test(n))s+=8;
+  if(/desktop|compact|espeak|\bmaria\b|\bdaniel\b/i.test(n))s-=30;
+  if(online===false&&v.localService===false)s-=100;
+  return s;
+}
+export function rankVoices(list,online){return (list||[]).map(v=>({v,s:voiceScore(v,online)})).filter(o=>o.s>=0).sort((a,b)=>b.s-a.s).map(o=>o.v)}
 export const totalPlanned=phs=>phs.every(p=>p.dur)?phs.reduce((a,p)=>a+p.dur,0):null;
