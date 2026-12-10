@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Treino</title>
+<meta name="description" content="Ficha de treino, corrida e evolução.">
+<meta name="theme-color" content="#0f0f10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Treino">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="splash" id="splash" aria-label="Carregando">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ff4d2e"/><rect x="14" y="29" width="36" height="6" rx="2" fill="#0f0f10"/><rect x="9" y="19" width="8" height="26" rx="2.5" fill="#0f0f10"/><rect x="47" y="19" width="8" height="26" rx="2.5" fill="#0f0f10"/><rect x="18" y="23" width="5" height="18" rx="2" fill="#0f0f10"/><rect x="41" y="23" width="5" height="18" rx="2" fill="#0f0f10"/></svg>
+</div>
+
+<section class="auth" id="auth" hidden>
+  <div class="welcome" id="awelcome">
+    <div class="abox">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ff4d2e"/><rect x="14" y="29" width="36" height="6" rx="2" fill="#0f0f10"/><rect x="9" y="19" width="8" height="26" rx="2.5" fill="#0f0f10"/><rect x="47" y="19" width="8" height="26" rx="2.5" fill="#0f0f10"/><rect x="18" y="23" width="5" height="18" rx="2" fill="#0f0f10"/><rect x="41" y="23" width="5" height="18" rx="2" fill="#0f0f10"/></svg>
+        <h1>Meu Treino</h1>
+      </div>
+      <p class="lede">Treino, corrida e evolução num só lugar.</p>
+      <button class="btn-g" id="agoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar com Google</button>
+      <button class="btn-o" id="aemail">Entrar com e-mail</button>
+      <p class="alt">Não tem conta? <button class="lnk" id="asignup">Criar conta</button></p>
+      <p class="aerr" id="aerr" role="alert"></p>
+    </div>
+  </div>
+  <form class="aform" id="aform" hidden novalidate>
+    <button type="button" class="back" id="aback" aria-label="Voltar">‹</button>
+    <h2 id="atitle">Entrar</h2>
+    <p class="asub" id="asub">Use o e-mail e a senha da sua conta.</p>
+    <label class="fl" for="fname" id="lname">Nome</label>
+    <input class="in" id="fname" autocomplete="name" maxlength="60">
+    <label class="fl" for="femail">E-mail</label>
+    <input class="in" id="femail" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
+    <label class="fl" for="fpass" id="lpass">Senha</label>
+    <div class="pw" id="pwbox"><input class="in" id="fpass" type="password" autocomplete="current-password" minlength="6"><button type="button" class="eye" id="feye">Mostrar</button></div>
+    <button type="button" class="lnk" id="aforgot">Esqueci minha senha</button>
+    <button class="cta" id="asubmit">Entrar</button>
+    <p class="aerr" id="ferr" role="alert"></p>
+    <p class="alt" id="aswitch"></p>
+  </form>
+</section>
+
+<section class="setup" id="setup" hidden>
+  <h1>Falta configurar o Firebase</h1>
+  <p>Abra o arquivo <code>public/js/firebase-config.js</code>, cole a configuração do seu app web do Firebase e publique de novo. O passo a passo está no README.</p>
+</section>
+
+<main id="appv" hidden>
+<div class="wrap">
+<header class="top">
+  <div><p class="hi" id="hi">Olá!</p><h1>Meu treino</h1></div>
+  <button class="av" id="avatar" aria-label="Abrir perfil"></button>
+</header>
+<nav class="days" id="days" aria-label="Dias da semana"></nav>
+<section class="hero" id="hero"></section>
+<div class="list" id="list"></div>
+<footer class="foot">
+  <span id="status"></span>
+  <div class="btns"><button id="reset">Zerar registro de hoje deste dia</button></div>
+  <span>Imagens: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a>, domínio público.</span>
+</footer>
+</div>
+</main>
+
+<nav class="tabbar" id="tabbar" hidden aria-label="Navegação">
+  <button data-tab="treino" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>Treino</button>
+  <button data-tab="evolucao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l4-4 4 3 6-7"/></svg>Evolução</button>
+  <button data-tab="gerar" id="gopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Gerar</button>
+  <button data-tab="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <div class="pane" role="dialog" aria-modal="true" aria-labelledby="sht">
+    <div class="ph"><div><h3 id="sht">Trocar exercício</h3><p id="shp"></p></div><button class="x" data-close aria-label="Fechar">×</button></div>
+    <div id="opts"></div>
+  </div>
+</div>
+<div class="sheet" id="gen" hidden>
+  <div class="scrim" data-close></div>
+  <div class="pane" role="dialog" aria-modal="true" aria-labelledby="gt">
+    <div class="ph"><div><h3 id="gt">Gerar treino</h3><p>Escolha os músculos, o tempo e o objetivo.</p></div><button class="x" data-close aria-label="Fechar">×</button></div>
+    <label class="fl" for="gname">Nome do treino</label>
+    <input class="in" id="gname" maxlength="40" placeholder="Ex.: Peito e tríceps" autocomplete="off">
+    <p class="fl">Músculos</p>
+    <div class="pills" id="gmus"></div>
+    <p class="fl">Tempo de musculação</p>
+    <div class="seg" id="gtime"><button data-v="30">30 min</button><button data-v="45">45 min</button><button data-v="60" aria-pressed="true">60 min</button><button data-v="75">75 min</button></div>
+    <p class="fl">Objetivo</p>
+    <div class="seg" id="gobj"><button data-v="h" aria-pressed="true">Hipertrofia</button><button data-v="f">Força</button><button data-v="r">Resistência</button></div>
+    <button class="cta" id="ggo">Gerar treino</button>
+    <div id="gout"></div>
+  </div>
+</div>
+<div class="sheet" id="prof" hidden>
+  <div class="scrim" data-close></div>
+  <div class="pane" role="dialog" aria-modal="true" aria-labelledby="pt">
+    <div class="ph"><div><h3 id="pt">Perfil</h3></div><button class="x" data-close aria-label="Fechar">×</button></div>
+    <div class="pcard"><span class="av big" id="pav"></span><span><b id="pname"></b><small id="pmail"></small></span></div>
+    <div class="kpis" id="pstats"></div>
+    <button class="ghost wide" id="pinstall">Instalar no celular</button>
+    <p class="pinst" id="pinsttxt" hidden></p>
+    <button class="ghost wide" id="rrun">Reiniciar plano de corrida</button>
+    <button class="ghost wide danger" id="plogout">Sair da conta</button>
+  </div>
+</div>
+<div class="timer" id="timer" role="status" aria-live="polite">
+  <div class="tin"><span class="t" id="tt">0:00</span><span class="n" id="tn"></span><button id="tadd">+15 s</button><button id="tskip">Pular</button></div>
+</div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
